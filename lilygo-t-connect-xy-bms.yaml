@@ -1,0 +1,404 @@
+substitutions:
+  name: xy-bms-t-connect
+  device_description: "Monitor an XY BMS (Pylon low voltage RS485 protocol) via LilyGO T-Connect RS485 port 1"
+  external_components_source: components
+  tx_pin: GPIO4
+  rx_pin: GPIO5
+  address: "2"
+  rx_timeout: 150ms
+
+esphome:
+  name: ${name}
+  friendly_name: ${name}
+  comment: ${device_description}
+  project:
+    name: "GoldServe.esphome-xy-bms"
+    version: 1.0.0
+
+esp32:
+  board: esp32-s3-devkitc-1
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+
+external_components:
+  - source:
+      type: local
+      path: components
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "${name} fallback"
+    password: !secret wifi_password
+
+captive_portal:
+
+ota:
+  - platform: esphome
+
+logger:
+  level: DEBUG
+
+# Native API for Home Assistant (remote logs included). No encryption key.
+api:
+
+# LilyGO T-Connect RS485 port No.1: TX GPIO4, RX GPIO5 (auto-direction
+# transceivers, no DE/RE pin to drive). For later batteries: port No.2 is
+# TX GPIO6 / RX GPIO7 and port No.3 is TX GPIO17 / RX GPIO18.
+uart:
+  - id: uart_0
+    baud_rate: 9600
+    tx_pin: ${tx_pin}
+    rx_pin: ${rx_pin}
+
+xy_bms:
+  - id: bms0
+    address: ${address}
+    update_interval: 5s
+    rx_timeout: ${rx_timeout}
+    query_system_info: true
+
+# CAN port No.4 is not used by the XY BMS. Pins per LilyGO pin_config.h:
+# CAN_TX_4 = GPIO9, CAN_RX_4 = GPIO10. Typical rate 500 kbit/s.
+#canbus:
+#  - platform: esp32_can
+#    id: can1
+#    tx_pin: GPIO9
+#    rx_pin: GPIO10
+#    can_rate: 500kbps
+
+# LilyGO T-Connect APA102 status LEDs (4x). num_leds: 1 lights only the
+# first LED in the chain (LED1). Data GPIO8, Clock GPIO3 per pin_config.h.
+spi:
+  clk_pin: GPIO3
+  mosi_pin: GPIO8
+
+light:
+  - platform: spi_led_strip
+    num_leds: 1
+    id: status_led_1
+    name: "Status LED 1"
+
+button:
+  - platform: xy_bms
+    xy_bms_id: bms0
+    turn_off:
+      name: "turn off"
+    retrieve_static_info:
+      name: "retrieve static info"
+
+binary_sensor:
+  - platform: xy_bms
+    xy_bms_id: bms0
+    online_status:
+      name: "online status"
+    charging:
+      name: "charging"
+    discharging:
+      name: "discharging"
+    charge_mosfet:
+      name: "charge mosfet"
+    discharge_mosfet:
+      name: "discharge mosfet"
+    pre_mosfet:
+      name: "pre mosfet"
+    using_battery_module_power:
+      name: "using battery module power"
+    fully_charged:
+      name: "fully charged"
+    buzzer:
+      name: "buzzer"
+    heater:
+      name: "heater"
+    module_under_voltage:
+      name: "module under voltage"
+    charge_over_temperature:
+      name: "charge over temperature"
+    discharge_over_temperature:
+      name: "discharge over temperature"
+    discharge_overcurrent:
+      name: "discharge overcurrent"
+    charge_overcurrent:
+      name: "charge overcurrent"
+    cell_under_voltage:
+      name: "cell under voltage"
+    module_over_voltage:
+      name: "module over voltage"
+    charge_enable:
+      name: "charge enable"
+    discharge_enable:
+      name: "discharge enable"
+    charge_immediately_1:
+      name: "charge immediately 1"
+    charge_immediately_2:
+      name: "charge immediately 2"
+    full_charge_request:
+      name: "full charge request"
+    cell_failure:
+      name: "cell failure"
+    system_module_high_voltage_alarm:
+      name: "system module high voltage alarm"
+    system_module_low_voltage_alarm:
+      name: "system module low voltage alarm"
+    system_cell_high_voltage_alarm:
+      name: "system cell high voltage alarm"
+    system_cell_low_voltage_alarm:
+      name: "system cell low voltage alarm"
+    system_cell_high_temperature_alarm:
+      name: "system cell high temperature alarm"
+    system_cell_low_temperature_alarm:
+      name: "system cell low temperature alarm"
+    system_mosfet_high_temperature_alarm:
+      name: "system mosfet high temperature alarm"
+    system_cell_voltage_difference_alarm:
+      name: "system cell voltage difference alarm"
+    system_cell_temperature_difference_alarm:
+      name: "system cell temperature difference alarm"
+    system_charge_high_current_alarm:
+      name: "system charge high current alarm"
+    system_discharge_high_current_alarm:
+      name: "system discharge high current alarm"
+    system_internal_communication_failure:
+      name: "system internal communication failure"
+    system_module_over_voltage_protection:
+      name: "system module over voltage protection"
+    system_module_under_voltage_protection:
+      name: "system module under voltage protection"
+    system_cell_over_voltage_protection:
+      name: "system cell over voltage protection"
+    system_cell_under_voltage_protection:
+      name: "system cell under voltage protection"
+    system_cell_over_temperature_protection:
+      name: "system cell over temperature protection"
+    system_cell_under_temperature_protection:
+      name: "system cell under temperature protection"
+    system_mosfet_over_temperature_protection:
+      name: "system mosfet over temperature protection"
+    system_charge_overcurrent_protection:
+      name: "system charge overcurrent protection"
+    system_discharge_overcurrent_protection:
+      name: "system discharge overcurrent protection"
+    system_bms_error_protection:
+      name: "system bms error protection"
+    system_charge_enable:
+      name: "system charge enable"
+    system_discharge_enable:
+      name: "system discharge enable"
+    system_charge_immediately:
+      name: "system charge immediately"
+    system_full_charge_request:
+      name: "system full charge request"
+
+sensor:
+  - platform: xy_bms
+    xy_bms_id: bms0
+    state_of_charge:
+      name: "state of charge"
+    total_voltage:
+      name: "total voltage"
+    current:
+      name: "current"
+    power:
+      name: "power"
+    charging_power:
+      name: "charging power"
+    discharging_power:
+      name: "discharging power"
+    nominal_capacity:
+      name: "nominal capacity"
+    capacity_remaining:
+      name: "capacity remaining"
+    charging_cycles:
+      name: "charging cycles"
+    min_cell_voltage:
+      name: "min cell voltage"
+    max_cell_voltage:
+      name: "max cell voltage"
+    min_voltage_cell:
+      name: "min voltage cell"
+    max_voltage_cell:
+      name: "max voltage cell"
+    delta_cell_voltage:
+      name: "delta cell voltage"
+    average_cell_voltage:
+      name: "average cell voltage"
+    battery_strings:
+      name: "battery strings"
+    temperature_sensors:
+      name: "temperature sensors"
+    charge_voltage_limit:
+      name: "charge voltage limit"
+    discharge_voltage_limit:
+      name: "discharge voltage limit"
+    max_charge_current:
+      name: "max charge current"
+    max_discharge_current:
+      name: "max discharge current"
+    charge_discharge_status_bitmask:
+      name: "charge discharge status bitmask"
+    status_1_bitmask:
+      name: "status 1 bitmask"
+    status_2_bitmask:
+      name: "status 2 bitmask"
+    status_3_bitmask:
+      name: "status 3 bitmask"
+    status_4_bitmask:
+      name: "status 4 bitmask"
+    status_5_bitmask:
+      name: "status 5 bitmask"
+    cell_voltage_1:
+      name: "cell voltage 1"
+    cell_voltage_2:
+      name: "cell voltage 2"
+    cell_voltage_3:
+      name: "cell voltage 3"
+    cell_voltage_4:
+      name: "cell voltage 4"
+    cell_voltage_5:
+      name: "cell voltage 5"
+    cell_voltage_6:
+      name: "cell voltage 6"
+    cell_voltage_7:
+      name: "cell voltage 7"
+    cell_voltage_8:
+      name: "cell voltage 8"
+    cell_voltage_9:
+      name: "cell voltage 9"
+    cell_voltage_10:
+      name: "cell voltage 10"
+    cell_voltage_11:
+      name: "cell voltage 11"
+    cell_voltage_12:
+      name: "cell voltage 12"
+    cell_voltage_13:
+      name: "cell voltage 13"
+    cell_voltage_14:
+      name: "cell voltage 14"
+    cell_voltage_15:
+      name: "cell voltage 15"
+    cell_voltage_16:
+      name: "cell voltage 16"
+    temperature_1:
+      name: "temperature 1"
+    temperature_2:
+      name: "temperature 2"
+    temperature_3:
+      name: "temperature 3"
+    temperature_4:
+      name: "temperature 4"
+    temperature_5:
+      name: "temperature 5"
+    temperature_6:
+      name: "temperature 6"
+    cell_high_voltage_limit:
+      name: "cell high voltage limit"
+    cell_low_voltage_limit:
+      name: "cell low voltage limit"
+    cell_under_voltage_limit:
+      name: "cell under voltage limit"
+    charge_high_temperature_limit:
+      name: "charge high temperature limit"
+    charge_low_temperature_limit:
+      name: "charge low temperature limit"
+    charge_current_limit:
+      name: "charge current limit"
+    module_high_voltage_limit:
+      name: "module high voltage limit"
+    module_low_voltage_limit:
+      name: "module low voltage limit"
+    module_under_voltage_limit:
+      name: "module under voltage limit"
+    discharge_high_temperature_limit:
+      name: "discharge high temperature limit"
+    discharge_low_temperature_limit:
+      name: "discharge low temperature limit"
+    discharge_current_limit:
+      name: "discharge current limit"
+    system_average_module_voltage:
+      name: "system average module voltage"
+    system_total_current:
+      name: "system total current"
+    system_average_state_of_charge:
+      name: "system average state of charge"
+    system_average_cycle_number:
+      name: "system average cycle number"
+    system_max_cycle_number:
+      name: "system max cycle number"
+    system_average_state_of_health:
+      name: "system average state of health"
+    system_min_state_of_health:
+      name: "system min state of health"
+    system_max_cell_voltage:
+      name: "system max cell voltage"
+    system_max_cell_voltage_module:
+      name: "system max cell voltage module"
+    system_min_cell_voltage:
+      name: "system min cell voltage"
+    system_min_cell_voltage_module:
+      name: "system min cell voltage module"
+    system_average_cell_temperature:
+      name: "system average cell temperature"
+    system_max_cell_temperature:
+      name: "system max cell temperature"
+    system_max_cell_temperature_module:
+      name: "system max cell temperature module"
+    system_min_cell_temperature:
+      name: "system min cell temperature"
+    system_min_cell_temperature_module:
+      name: "system min cell temperature module"
+    system_average_mosfet_temperature:
+      name: "system average mosfet temperature"
+    system_max_mosfet_temperature:
+      name: "system max mosfet temperature"
+    system_max_mosfet_temperature_module:
+      name: "system max mosfet temperature module"
+    system_min_mosfet_temperature:
+      name: "system min mosfet temperature"
+    system_min_mosfet_temperature_module:
+      name: "system min mosfet temperature module"
+    system_average_bms_temperature:
+      name: "system average bms temperature"
+    system_max_bms_temperature:
+      name: "system max bms temperature"
+    system_max_bms_temperature_module:
+      name: "system max bms temperature module"
+    system_min_bms_temperature:
+      name: "system min bms temperature"
+    system_min_bms_temperature_module:
+      name: "system min bms temperature module"
+    system_alarm_1_bitmask:
+      name: "system alarm 1 bitmask"
+    system_alarm_2_bitmask:
+      name: "system alarm 2 bitmask"
+    system_protect_1_bitmask:
+      name: "system protect 1 bitmask"
+    system_protect_2_bitmask:
+      name: "system protect 2 bitmask"
+    system_charge_voltage_limit:
+      name: "system charge voltage limit"
+    system_discharge_voltage_limit:
+      name: "system discharge voltage limit"
+    system_max_charge_current:
+      name: "system max charge current"
+    system_max_discharge_current:
+      name: "system max discharge current"
+    system_charge_discharge_status_bitmask:
+      name: "system charge discharge status bitmask"
+
+text_sensor:
+  - platform: xy_bms
+    xy_bms_id: bms0
+    errors:
+      name: "errors"
+    device_model:
+      name: "device model"
+    manufacturer_name:
+      name: "manufacturer name"
+    serial_number:
+      name: "serial number"
+    software_version:
+      name: "software version"
+    protocol_version:
+      name: "protocol version"
