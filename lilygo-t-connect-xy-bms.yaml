@@ -23,8 +23,10 @@ esp32:
 
 external_components:
   - source:
-      type: local
-      path: components
+      type: git
+      url: https://github.com/goldserve/esphome-xy-bms.git
+      ref: main
+    refresh: 0s
 
 wifi:
   ssid: !secret wifi_ssid

@@ -23,8 +23,9 @@ RX GPIO18, if you add more batteries later.
 
 ## Notes
 
-- The config loads the component from the local `components/` folder
-  beside the YAML, so no git server is needed to build.
+- The config loads the component from this GitHub repo. For a fully
+  local build, point `external_components` at the local `components/`
+  folder beside the YAML instead.
 - The config needs `wifi_ssid` and `wifi_password` secrets.
 - Temperatures are reported in Celsius. If Home Assistant shows
   Fahrenheit, set the display unit to Celsius on each temperature entity.
