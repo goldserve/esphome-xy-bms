@@ -412,6 +412,10 @@ class XyBms : public uart::UARTDevice, public PollingComponent {
   bool manufactory_received_{false};
   bool software_version_received_{false};
   bool system_parameters_received_{false};
+  // Direction from the alarm frame status bits: +1 charging, -1 discharging,
+  // 0 unknown or idle. Some firmware reports a flipping sign in the analog
+  // frame current, so the analog handler forces its sign to this direction.
+  int8_t current_direction_{0};
 
   void on_analog_data_(const std::vector<uint8_t> &data);
   void on_alarm_data_(const std::vector<uint8_t> &data);

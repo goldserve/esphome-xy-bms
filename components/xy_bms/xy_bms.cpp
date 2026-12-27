@@ -513,8 +513,21 @@ void XyBms::on_analog_data_(const std::vector<uint8_t> &data) {
   }
   at += (size_t) temperatures * 2;
 
-  // Current: signed, XY firmware transmits milliamps (amps = raw * 0.001)
-  float current = (float) ((int16_t) xy_get_16bit(data, at)) * 0.001f;
+  // Current: signed, XY firmware transmits milliamps (amps = raw * 0.001).
+  // Some firmware flips the sign bit of this field at random while the
+  // charge/discharge status bits stay correct, so when the direction from
+  // the last alarm frame is known, force the sign to match it and keep
+  // only the magnitude from this frame.
+  float raw_current = (float) ((int16_t) xy_get_16bit(data, at)) * 0.001f;
+  float current = raw_current;
+  if (this->current_direction_ != 0) {
+    current = (float) this->current_direction_ * std::abs(raw_current);
+    if ((raw_current > 0.5f && this->current_direction_ < 0) ||
+        (raw_current < -0.5f && this->current_direction_ > 0)) {
+      ESP_LOGW(TAG, "Correcting flipped analog current sign: raw %.2f A, direction %d, reporting %.2f A",
+               raw_current, (int) this->current_direction_, current);
+    }
+  }
   float total_voltage = (float) xy_get_16bit(data, at + 2) * 0.001f;
   float power = total_voltage * current;
   this->publish_state_(this->current_sensor_, current);
@@ -670,8 +683,19 @@ void XyBms::on_alarm_data_(const std::vector<uint8_t> &data) {
   this->publish_state_(this->pre_mosfet_binary_sensor_, status2 & (1 << 0));
 
   // Status 3: running states
-  this->publish_state_(this->charging_binary_sensor_, status3 & (1 << 7));
-  this->publish_state_(this->discharging_binary_sensor_, status3 & (1 << 6));
+  bool charging = (status3 & (1 << 7)) != 0;
+  bool discharging = (status3 & (1 << 6)) != 0;
+  this->publish_state_(this->charging_binary_sensor_, charging);
+  this->publish_state_(this->discharging_binary_sensor_, discharging);
+  // Remember the direction so the next analog frame can correct a flipped
+  // current sign. Both bits set is ambiguous, so fall back to the raw sign.
+  if (charging && !discharging) {
+    this->current_direction_ = 1;
+  } else if (discharging && !charging) {
+    this->current_direction_ = -1;
+  } else {
+    this->current_direction_ = 0;
+  }
   this->publish_state_(this->heater_binary_sensor_, status3 & (1 << 5));
   this->publish_state_(this->fully_charged_binary_sensor_, status3 & (1 << 3));
   this->publish_state_(this->buzzer_binary_sensor_, status3 & (1 << 0));
